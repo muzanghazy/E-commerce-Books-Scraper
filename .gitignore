@@ -20,3 +20,6 @@ htmlcov/
 # Generated data
 data/*.csv
 data/*.json
+
+books.json
+books.csv
