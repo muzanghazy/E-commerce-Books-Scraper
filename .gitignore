@@ -1,0 +1,22 @@
+# Virtual Environment
+venv/
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Scrapy
+.scrapy/
+
+# IDE
+.vscode/
+
+# Test and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated data
+data/*.csv
+data/*.json
