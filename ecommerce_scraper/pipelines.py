@@ -1,10 +1,3 @@
-# Define your item pipelines here
-#
-# Don't forget to add your pipeline to the ITEM_PIPELINES setting
-# See: https://docs.scrapy.org/en/latest/topics/item-pipeline.html
-
-
-# useful for handling different item types with a single interface
 import re
 from itemadapter import ItemAdapter
 from scrapy.exceptions import DropItem
@@ -17,22 +10,48 @@ class BookPipeline:
         adapter = ItemAdapter(item)
 
         # 1. Validate required fields
-        if not adapter.get("title"):
-            raise DropItem("Missing book title")
+        required_fields = ["title", "price", "product_url"]
 
-        if not adapter.get("price"):
-            raise DropItem("Missing book price")
+        for field in required_fields:
+            if not adapter.get(field):
+                raise DropItem(f"Missing required field: {field}")
 
-        if not adapter.get("product_url"):
-            raise DropItem("Missing product URL")
+        # 2. Clean text fields
+        text_fields = [
+            "title",
+            "availability",
+            "product_type",
+            "category",
+            "description",
+        ]
 
-        # 2. Clean title
-        adapter["title"] = adapter["title"].strip()
+        for field in text_fields:
+            value = adapter.get(field)
+            if isinstance(value, str):
+                adapter[field] = " ".join(value.split())
 
-        # 3. Clean and convert price
-        price = adapter["price"].replace("£", "").strip()
-        adapter["price"] = float(price)
-        
+        # 3. Clean and convert prices
+        def clean_price(value):
+            if value is None:
+                return None
+
+            cleaned = re.sub(r"[£,\s]", "", str(value))
+
+            try:
+                return float(cleaned)
+            except ValueError:
+                return None
+
+        adapter["price"] = clean_price(adapter.get("price"))
+
+        if adapter["price"] is None:
+            raise DropItem("Invalid book price")
+
+        for field in ["price_excl_tax", "price_incl_tax", "tax"]:
+            value = adapter.get(field)
+            if value is not None:
+                adapter[field] = clean_price(value)
+
         # 4. Convert rating to number
         rating_map = {
             "One": 1,
@@ -42,12 +61,21 @@ class BookPipeline:
             "Five": 5,
         }
 
-        rating_class = adapter["rating"].split()
+        rating = adapter.get("rating")
 
-        if len(rating_class) > 1:
-            rating_word = rating_class[1]
-            adapter["rating"] = rating_map.get(rating_word)
-        else:
-            adapter["rating"] = None
+        if isinstance(rating, str):
+            rating_words = rating.split()
+            adapter["rating"] = rating_map.get(
+                rating_words[-1]
+            ) if rating_words else None
+
+        # 5. Convert number of reviews to integer
+        reviews = adapter.get("number_of_reviews")
+
+        if reviews is not None:
+            try:
+                adapter["number_of_reviews"] = int(reviews)
+            except (ValueError, TypeError):
+                adapter["number_of_reviews"] = None
 
         return item
