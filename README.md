@@ -29,7 +29,6 @@ The scraper automatically navigates through paginated product listings, extracts
 - Python
 - Scrapy
 - CSS Selectors
-- Git & GitHub
 
 ## Project Structure
 
@@ -55,8 +54,8 @@ ecommerce-scraper/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
-cd ecommerce-scraper
+git clone https://github.com/muzanghazy/E-commerce-Books-Scraper.git
+cd E-commerce-Books-Scraper
 ```
 
 ### 2. Create a virtual environment
